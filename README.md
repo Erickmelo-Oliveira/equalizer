@@ -30,7 +30,7 @@ O arquivo é lido no próprio navegador e não é enviado para nenhum servidor.
 - Adicionei validação nos campos (quantidade e margem)
 - Removi o login e a integração com o Supabase: o sistema funciona sem cadastro e sem serviço externo
 - Removi o sistema de planos e as dependências que não eram mais usadas
-- Criei a importação de itens por XML de nota fiscal e corrigi o bug ao editar o valor na janela de revisão
+- Criei a importação de itens por XML de nota fiscal, com tela de revisão antes de cadastrar, e corrigi o bug ao editar o valor
 
 ## Em andamento
 

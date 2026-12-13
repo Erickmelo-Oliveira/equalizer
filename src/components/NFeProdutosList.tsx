@@ -9,7 +9,9 @@ interface NFeProdutosListProps {
 }
 
 export function NFeProdutosList({ nfeData, onImportProducts, onClose }: NFeProdutosListProps) {
-  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
+  const [selectedProducts, setSelectedProducts] = useState<string[]>(
+  nfeData.produtos.map(p => p.codigo)
+);
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
   const [editedProducts, setEditedProducts] = useState<{ [key: string]: Partial<NFeProduto> }>({});
 
@@ -37,16 +39,16 @@ export function NFeProdutosList({ nfeData, onImportProducts, onClose }: NFeProdu
     setEditingProduct(null);
   };
 
-  const handleEditChange = (codigo: string, field: string, value: string) => {
-    setEditedProducts(prev => ({
-      ...prev,
-      [codigo]: {
-        ...prev[codigo],
-        [field]: value
-      }
-    }));
-  };
-
+ const handleEditChange = (codigo: string, field: string, value: string) => {
+  const camposNumericos = ['valorUnitario', 'quantidade', 'valorTotal'];
+  setEditedProducts(prev => ({
+    ...prev,
+    [codigo]: {
+      ...prev[codigo],
+      [field]: camposNumericos.includes(field) ? (parseFloat(value) || 0) : value,
+    },
+  }));
+};
   const getProductData = (produto: NFeProduto) => {
     const edited = editedProducts[produto.codigo];
     return { ...produto, ...edited };

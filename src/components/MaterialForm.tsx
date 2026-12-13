@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Plus, Package, QrCode } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Plus, Package, QrCode, FileText } from 'lucide-react';
 import { Material } from '../types';
 import { QRCodeScanner } from './QRCodeScanner';
 import { NFeProdutosList } from './NFeProdutosList';
+import { lerNotaXml } from '../utils/lerNotaXml';
 
 interface MaterialFormProps {
   onAddMaterial: (material: Omit<Material, 'id' | 'createdAt'>) => void;
@@ -15,7 +16,6 @@ const unidades = [
   { value: 'g', label: 'Gramas (g)', categoria: 'Peso' },
   { value: 'mg', label: 'Miligramas (mg)', categoria: 'Peso' },
   { value: 'ton', label: 'Toneladas (ton)', categoria: 'Peso' },
-  
   // Volume
   { value: 'l', label: 'Litros (L)', categoria: 'Volume' },
   { value: 'ml', label: 'Mililitros (ml)', categoria: 'Volume' },
@@ -54,6 +54,25 @@ export function MaterialForm({ onAddMaterial, onAddMultipleMaterials }: Material
   const [showQRScanner, setShowQRScanner] = useState(false);
   const [showNFeProdutos, setShowNFeProdutos] = useState(false);
   const [nfeData, setNFeData] = useState<any>(null);
+
+  const xmlInputRef = useRef<HTMLInputElement>(null);
+  const [erroXml, setErroXml] = useState('');
+
+  const handleXmlSelecionado = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const arquivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!arquivo) return;
+
+    try {
+      const conteudo = await arquivo.text();
+      const nota = lerNotaXml(conteudo);
+      setErroXml('');
+      setNFeData(nota);
+      setShowNFeProdutos(true);
+    } catch (err) {
+      setErroXml(err instanceof Error ? err.message : 'Não foi possível ler o arquivo.');
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,7 +126,7 @@ export function MaterialForm({ onAddMaterial, onAddMultipleMaterials }: Material
           <div>
             <h3 className="text-2xl font-bold text-gray-900">Cadastrar Novo Item</h3>
             <p className="text-gray-600 mt-1">Adicione materiais, produtos ou insumos para análise</p>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap gap-3">
               <button
                 onClick={() => setShowQRScanner(true)}
                 className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all duration-300 shadow-lg hover:shadow-xl text-sm"
@@ -115,7 +134,23 @@ export function MaterialForm({ onAddMaterial, onAddMultipleMaterials }: Material
                 <QrCode className="h-4 w-4 mr-2" />
                 Importar da NFe
               </button>
+              <button
+                type="button"
+                onClick={() => xmlInputRef.current?.click()}
+                className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-all duration-300 shadow-lg hover:shadow-xl text-sm"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                Importar XML
+              </button>
+              <input
+                ref={xmlInputRef}
+                type="file"
+                accept=".xml,text/xml,application/xml"
+                onChange={handleXmlSelecionado}
+                className="hidden"
+              />
             </div>
+            {erroXml && <p className="mt-2 text-sm text-red-600 font-medium">{erroXml}</p>}
           </div>
         </div>
       </div>

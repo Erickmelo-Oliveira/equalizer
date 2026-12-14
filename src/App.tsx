@@ -24,13 +24,40 @@ function App() {
   };
 
   const handleAddMultipleMaterials = (materialsData: Omit<Material, 'id' | 'createdAt'>[]) => {
-    const newMaterials: Material[] = materialsData.map(materialData => ({
-      ...materialData,
-      id: Math.random().toString(36).substr(2, 9),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }));
-    setMateriais(prev => [...prev, ...newMaterials]);
+    const chave = (m: { codigoInterno?: string; fornecedor?: string }) =>
+      `${(m.codigoInterno ?? '').trim().toLowerCase()}|${(m.fornecedor ?? '').trim().toLowerCase()}`;
+
+    const lista = [...materiais];
+    let novos = 0;
+    let atualizados = 0;
+
+    materialsData.forEach(materialData => {
+      const temCodigo = (materialData.codigoInterno ?? '').trim() !== '';
+      const indice = temCodigo
+        ? lista.findIndex(m => chave(m) === chave(materialData))
+        : -1;
+
+      if (indice >= 0) {
+        lista[indice] = {
+          ...lista[indice],
+          custoPorKg: materialData.custoPorKg,
+          unidade: materialData.unidade,
+          updatedAt: new Date(),
+        };
+        atualizados++;
+      } else {
+        lista.push({
+          ...materialData,
+          id: Math.random().toString(36).substr(2, 9),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+        novos++;
+      }
+    });
+
+    setMateriais(() => lista);
+    window.alert(`Importação concluída: ${novos} novo(s) e ${atualizados} atualizado(s).`);
   };
 
   const handleDeleteMaterial = (id: string) => {

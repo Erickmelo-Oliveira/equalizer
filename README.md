@@ -14,6 +14,8 @@ A primeira versão foi gerada com apoio de IA (Bolt). Depois disso, estou estuda
 - Cálculo do preço de venda com margem de lucro
 - Histórico de cálculos e painel com resumo
 - Importação de itens a partir do XML de uma nota fiscal (NF-e e NFC-e)
+- Aviso quando a mesma nota fiscal é importada duas vezes
+- Itens repetidos não duplicam: o custo do material existente é atualizado
 
 ## Como importar uma nota fiscal
 
@@ -22,7 +24,7 @@ A primeira versão foi gerada com apoio de IA (Bolt). Depois disso, estou estuda
 3. Revise os itens na janela que abrir (dá para editar nome, valor e unidade, e desmarcar o que não quiser)
 4. Clique em **Importar** para adicionar todos os itens de uma vez
 
-O arquivo é lido no próprio navegador e não é enviado para nenhum servidor.
+Se o material já existir (mesmo código e mesmo fornecedor), o app atualiza o custo em vez de criar outro item. O arquivo é lido no próprio navegador e não é enviado para nenhum servidor.
 
 ## O que eu já fiz
 
@@ -30,11 +32,11 @@ O arquivo é lido no próprio navegador e não é enviado para nenhum servidor.
 - Adicionei validação nos campos (quantidade e margem)
 - Removi o login e a integração com o Supabase: o sistema funciona sem cadastro e sem serviço externo
 - Removi o sistema de planos e as dependências que não eram mais usadas
-- Criei a importação de itens por XML de nota fiscal, com tela de revisão antes de cadastrar, e corrigi o bug ao editar o valor
+- Criei a importação de itens por XML de nota fiscal, com tela de revisão, e corrigi o bug ao editar o valor
+- Evitei itens duplicados na importação e criei o aviso de nota já importada
 
 ## Em andamento
 
-- [ ] Evitar itens duplicados na importação (atualizar o custo quando o código e o fornecedor já existirem)
 - [ ] Leitura do QR Code do cupom fiscal pela câmera
 - [ ] Importação a partir de PDF (DANFE)
 - [ ] Revisar o histórico e o painel

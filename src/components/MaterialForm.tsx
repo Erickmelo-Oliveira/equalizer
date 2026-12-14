@@ -1,13 +1,30 @@
 import React, { useRef, useState } from 'react';
 import { Plus, Package, QrCode, FileText } from 'lucide-react';
-import { Material } from '../types';
+import { Material, NFeData } from '../types';
 import { QRCodeScanner } from './QRCodeScanner';
 import { NFeProdutosList } from './NFeProdutosList';
 import { lerNotaXml } from '../utils/lerNotaXml';
+import { useLocalStorage } from '../hooks/useLocalStorage';
 
 interface MaterialFormProps {
   onAddMaterial: (material: Omit<Material, 'id' | 'createdAt'>) => void;
   onAddMultipleMaterials?: (materials: Omit<Material, 'id' | 'createdAt'>[]) => void;
+}
+
+interface NotaImportada {
+  id: string;
+  numero: string;
+  emitente: string;
+  importadaEm: string;
+}
+
+function identificarNota(nota: NFeData): string {
+  const chave = (nota.chave ?? '').trim();
+  if (chave) return chave;
+  const alternativa = [nota.cnpjEmitente, nota.serie, nota.numero]
+    .map(parte => (parte ?? '').trim())
+    .join('-');
+  return alternativa === '--' ? '' : alternativa;
 }
 
 const unidades = [
@@ -57,6 +74,7 @@ export function MaterialForm({ onAddMaterial, onAddMultipleMaterials }: Material
 
   const xmlInputRef = useRef<HTMLInputElement>(null);
   const [erroXml, setErroXml] = useState('');
+  const [notasImportadas, setNotasImportadas] = useLocalStorage<NotaImportada[]>('notasImportadas', []);
 
   const handleXmlSelecionado = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const arquivo = e.target.files?.[0];
@@ -66,6 +84,17 @@ export function MaterialForm({ onAddMaterial, onAddMultipleMaterials }: Material
     try {
       const conteudo = await arquivo.text();
       const nota = lerNotaXml(conteudo);
+
+      const idNota = identificarNota(nota);
+      const jaImportada = idNota ? notasImportadas.find(n => n.id === idNota) : undefined;
+      if (jaImportada) {
+        const data = new Date(jaImportada.importadaEm).toLocaleDateString('pt-BR');
+        const continuar = window.confirm(
+          `Atenção: esta nota (nº ${jaImportada.numero} - ${jaImportada.emitente}) já foi importada em ${data}.\n\nDeseja importar novamente mesmo assim?`
+        );
+        if (!continuar) return;
+      }
+
       setErroXml('');
       setNFeData(nota);
       setShowNFeProdutos(true);
@@ -111,6 +140,22 @@ export function MaterialForm({ onAddMaterial, onAddMultipleMaterials }: Material
     } else {
       produtos.forEach(produto => onAddMaterial(produto));
     }
+
+    if (nfeData) {
+      const idNota = identificarNota(nfeData as NFeData);
+      if (idNota) {
+        setNotasImportadas(prev => [
+          {
+            id: idNota,
+            numero: nfeData.numero,
+            emitente: nfeData.nomeEmitente,
+            importadaEm: new Date().toISOString(),
+          },
+          ...prev.filter(n => n.id !== idNota),
+        ]);
+      }
+    }
+
     setShowNFeProdutos(false);
     setNFeData(null);
   };

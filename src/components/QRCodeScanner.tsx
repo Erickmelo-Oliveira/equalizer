@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Camera, X, Upload, Search, Package, AlertCircle, CheckCircle, Loader } from 'lucide-react';
+import { Camera, X, Upload, Package, AlertCircle, Loader } from 'lucide-react';
 
 interface QRCodeScannerProps {
   onScanSuccess: (data: any) => void;
@@ -95,8 +95,8 @@ export function QRCodeScanner({ onScanSuccess, onClose }: QRCodeScannerProps) {
     }
   };
 
-  const decodeQRCode = async (imageData: ImageData): Promise<string | null> => {
-    // Simple QR code detection (in a real implementation, you'd use a proper QR code library)
+const decodeQRCode = async (_imageData: ImageData): Promise<string | null> => {
+  // Simple QR code detection (in a real implementation, you'd use a proper QR code library)
     // For now, we'll simulate QR code detection
     return null;
   };

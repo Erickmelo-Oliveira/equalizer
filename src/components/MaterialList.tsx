@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Search, Package, Edit3, Trash2, Filter, Grid, List, Eye, AlertTriangle, CheckCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Search, Package, Edit3, Trash2, Grid, List, Eye, AlertTriangle} from 'lucide-react';
 import { Material } from '../types';
 
 interface MaterialListProps {

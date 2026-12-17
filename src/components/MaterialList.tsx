@@ -1,18 +1,36 @@
-import { useState } from 'react';
-import { Search, Package, Edit3, Trash2, Grid, List, Eye, AlertTriangle} from 'lucide-react';
+import { useState, FormEvent } from 'react';
+import { Search, Package, Edit3, Trash2, Grid, List, AlertTriangle, X } from 'lucide-react';
 import { Material } from '../types';
+import { UNIDADES } from '../utils/unidades';
 
 interface MaterialListProps {
   materiais: Material[];
   onDeleteMaterial: (id: string) => void;
+  onEditMaterial: (id: string, dados: Partial<Omit<Material, 'id' | 'createdAt'>>) => void;
 }
 
-export function MaterialList({ materiais, onDeleteMaterial }: MaterialListProps) {
+const campoClasse =
+  'w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all bg-white';
+const rotuloClasse = 'block text-sm font-bold text-gray-700 mb-2';
+
+export function MaterialList({ materiais, onDeleteMaterial, onEditMaterial }: MaterialListProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
   const [sortBy, setSortBy] = useState<'nome' | 'categoria' | 'custo'>('nome');
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
+
+  const [materialEmEdicao, setMaterialEmEdicao] = useState<Material | null>(null);
+  const [erroEdicao, setErroEdicao] = useState('');
+  const [formEdicao, setFormEdicao] = useState({
+    nome: '',
+    descricao: '',
+    categoria: '',
+    codigoInterno: '',
+    fornecedor: '',
+    custoPorKg: '',
+    unidade: 'kg' as Material['unidade'],
+  });
 
   const filteredMateriais = materiais.filter((material) =>
     (material.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -49,6 +67,51 @@ export function MaterialList({ materiais, onDeleteMaterial }: MaterialListProps)
 
   const cancelDelete = () => {
     setItemToDelete(null);
+  };
+
+  const abrirEdicao = (material: Material) => {
+    setErroEdicao('');
+    setMaterialEmEdicao(material);
+    setFormEdicao({
+      nome: material.nome,
+      descricao: material.descricao ?? '',
+      categoria: material.categoria ?? '',
+      codigoInterno: material.codigoInterno ?? '',
+      fornecedor: material.fornecedor ?? '',
+      custoPorKg: String(material.custoPorKg),
+      unidade: material.unidade,
+    });
+  };
+
+  const fecharEdicao = () => {
+    setMaterialEmEdicao(null);
+    setErroEdicao('');
+  };
+
+  const salvarEdicao = (e: FormEvent) => {
+    e.preventDefault();
+    if (!materialEmEdicao) return;
+
+    const custo = parseFloat(formEdicao.custoPorKg);
+    if (!formEdicao.nome.trim()) {
+      setErroEdicao('Informe o nome do item.');
+      return;
+    }
+    if (!Number.isFinite(custo) || custo < 0) {
+      setErroEdicao('Informe um custo válido (zero ou maior).');
+      return;
+    }
+
+    onEditMaterial(materialEmEdicao.id, {
+      nome: formEdicao.nome.trim(),
+      descricao: formEdicao.descricao.trim() || undefined,
+      categoria: formEdicao.categoria.trim() || undefined,
+      codigoInterno: formEdicao.codigoInterno.trim() || undefined,
+      fornecedor: formEdicao.fornecedor.trim() || undefined,
+      custoPorKg: custo,
+      unidade: formEdicao.unidade,
+    });
+    fecharEdicao();
   };
 
   if (materiais.length === 0) {
@@ -203,13 +266,8 @@ export function MaterialList({ materiais, onDeleteMaterial }: MaterialListProps)
                   </td>
                   <td className="px-8 py-6 text-right">
                     <div className="flex items-center justify-end space-x-3">
-                      <button 
-                        className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all duration-300 shadow-sm hover:shadow-md"
-                        title="Visualizar detalhes"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
-                      <button 
+                      <button
+                        onClick={() => abrirEdicao(material)}
                         className="p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-xl transition-all duration-300 shadow-sm hover:shadow-md"
                         title="Editar item"
                       >
@@ -239,15 +297,17 @@ export function MaterialList({ materiais, onDeleteMaterial }: MaterialListProps)
                     <Package className="h-7 w-7 text-blue-600" />
                   </div>
                   <div className="flex space-x-2">
-                    <button className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-all duration-300 shadow-sm hover:shadow-md">
-                      <Eye className="h-4 w-4" />
-                    </button>
-                    <button className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-xl transition-all duration-300 shadow-sm hover:shadow-md">
+                    <button
+                      onClick={() => abrirEdicao(material)}
+                      className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-xl transition-all duration-300 shadow-sm hover:shadow-md"
+                      title="Editar item"
+                    >
                       <Edit3 className="h-4 w-4" />
                     </button>
                     <button
                       onClick={() => handleDeleteClick(material.id)}
                       className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all duration-300 shadow-sm hover:shadow-md"
+                      title="Excluir item"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -295,6 +355,144 @@ export function MaterialList({ materiais, onDeleteMaterial }: MaterialListProps)
         </div>
       )}
     </div>
+
+    {/* Modal de Edição */}
+    {materialEmEdicao && (
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <form
+          onSubmit={salvarEdicao}
+          className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-8"
+        >
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center">
+              <div className="w-12 h-12 bg-green-100 rounded-2xl flex items-center justify-center mr-4">
+                <Edit3 className="h-6 w-6 text-green-600" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-gray-900">Editar item</h3>
+                <p className="text-gray-600 text-sm">Altere os dados e salve</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={fecharEdicao}
+              className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-xl transition-all"
+              title="Fechar"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="md:col-span-2">
+              <label htmlFor="edit-nome" className={rotuloClasse}>Nome do item *</label>
+              <input
+                id="edit-nome"
+                type="text"
+                value={formEdicao.nome}
+                onChange={(e) => setFormEdicao({ ...formEdicao, nome: e.target.value })}
+                className={campoClasse}
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <label htmlFor="edit-descricao" className={rotuloClasse}>Descrição</label>
+              <textarea
+                id="edit-descricao"
+                rows={2}
+                value={formEdicao.descricao}
+                onChange={(e) => setFormEdicao({ ...formEdicao, descricao: e.target.value })}
+                className={`${campoClasse} resize-none`}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="edit-categoria" className={rotuloClasse}>Categoria</label>
+              <input
+                id="edit-categoria"
+                type="text"
+                value={formEdicao.categoria}
+                onChange={(e) => setFormEdicao({ ...formEdicao, categoria: e.target.value })}
+                className={campoClasse}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="edit-codigo" className={rotuloClasse}>Código interno</label>
+              <input
+                id="edit-codigo"
+                type="text"
+                value={formEdicao.codigoInterno}
+                onChange={(e) => setFormEdicao({ ...formEdicao, codigoInterno: e.target.value })}
+                className={`${campoClasse} font-mono`}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="edit-custo" className={rotuloClasse}>Custo por unidade (R$) *</label>
+              <input
+                id="edit-custo"
+                type="number"
+                step="0.01"
+                min="0"
+                value={formEdicao.custoPorKg}
+                onChange={(e) => setFormEdicao({ ...formEdicao, custoPorKg: e.target.value })}
+                className={campoClasse}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="edit-unidade" className={rotuloClasse}>Unidade de medida *</label>
+              <select
+                id="edit-unidade"
+                value={formEdicao.unidade}
+                onChange={(e) =>
+                  setFormEdicao({ ...formEdicao, unidade: e.target.value as Material['unidade'] })
+                }
+                className={campoClasse}
+              >
+                {UNIDADES.map((u) => (
+                  <option key={u.value} value={u.value}>
+                    {u.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <label htmlFor="edit-fornecedor" className={rotuloClasse}>Fornecedor</label>
+              <input
+                id="edit-fornecedor"
+                type="text"
+                value={formEdicao.fornecedor}
+                onChange={(e) => setFormEdicao({ ...formEdicao, fornecedor: e.target.value })}
+                className={campoClasse}
+              />
+            </div>
+          </div>
+
+          {erroEdicao && (
+            <p className="mt-4 text-sm text-red-600 font-medium">{erroEdicao}</p>
+          )}
+
+          <div className="flex space-x-4 mt-8">
+            <button
+              type="button"
+              onClick={fecharEdicao}
+              className="flex-1 px-6 py-3 bg-gray-100 text-gray-700 font-semibold rounded-xl hover:bg-gray-200 transition-all duration-300"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="flex-1 px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-300 shadow-lg hover:shadow-xl"
+            >
+              Salvar alterações
+            </button>
+          </div>
+        </form>
+      </div>
+    )}
 
     {/* Modal de Confirmação de Exclusão */}
     {itemToDelete && (

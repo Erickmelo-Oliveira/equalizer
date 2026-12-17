@@ -60,10 +60,19 @@ function App() {
     window.alert(`Importação concluída: ${novos} novo(s) e ${atualizados} atualizado(s).`);
   };
 
+  const handleEditMaterial = (
+    id: string,
+    dados: Partial<Omit<Material, 'id' | 'createdAt'>>
+  ) => {
+    setMateriais(prev =>
+      prev.map(material =>
+        material.id === id ? { ...material, ...dados, updatedAt: new Date() } : material
+      )
+    );
+  };
+
   const handleDeleteMaterial = (id: string) => {
-    if (window.confirm('Tem certeza que deseja excluir este material?')) {
-      setMateriais(prev => prev.filter(material => material.id !== id));
-    }
+    setMateriais(prev => prev.filter(material => material.id !== id));
   };
 
   const handleAddCalculo = (calculoData: Omit<Calculo, 'id' | 'createdAt'>) => {
@@ -90,7 +99,11 @@ function App() {
               onAddMaterial={handleAddMaterial}
               onAddMultipleMaterials={handleAddMultipleMaterials}
             />
-            <MaterialList materiais={materiais} onDeleteMaterial={handleDeleteMaterial} />
+            <MaterialList
+              materiais={materiais}
+              onDeleteMaterial={handleDeleteMaterial}
+              onEditMaterial={handleEditMaterial}
+            />
           </div>
         );
       case 'calculo':

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Package, Check, X, CreditCard as Edit3, FileText, Building, Calendar } from 'lucide-react';
 import { NFeProduto, NFeData, Material } from '../types';
 
@@ -35,7 +35,7 @@ export function NFeProdutosList({ nfeData, onImportProducts, onClose }: NFeProdu
     setEditingProduct(codigo);
   };
 
-  const handleSaveEdit = (codigo: string) => {
+  const handleSaveEdit = (_codigo: string) => {
     setEditingProduct(null);
   };
 

@@ -1,5 +1,4 @@
-import React from 'react';
-import { Package, Calculator, TrendingUp, DollarSign, Trash2, AlertTriangle, ArrowRight, Plus, BarChart } from 'lucide-react';
+import { Package, Calculator, TrendingUp, DollarSign, Trash2, ArrowRight, Plus, BarChart } from 'lucide-react';
 import { Material, Calculo } from '../types';
 
 interface DashboardProps {
